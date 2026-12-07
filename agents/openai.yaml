@@ -1,0 +1,4 @@
+interface:
+  display_name: "too-polaroid-3d（3D 拍立得短视频）"
+  short_description: "3-10张照片一键生成60fps 3D空间拍立得吐纸短视频（含洗图去水印、真机音效与Colab免费算力）"
+  default_prompt: "请使用 $too-polaroid-3d 把我选好的 3-10 张照片做成 60fps 3D 空间拍立得短视频。"
