@@ -8,7 +8,7 @@
 
 - **最佳张数**：**5–8 张**节奏最舒服（最少 3 张，最多 10 张；超过 10 张会视觉疲劳、画面堆叠太满）。
 - **不用提前修图**：手机截的小红书/抖音/Instagram 带黑边、带角落水印的图可以直接丢进去，横图也会自动处理。
-- 放进任意本地文件夹，比如 `./my-photos/`。
+- 建议在**仓库外部**新建一个独立工作目录（例如 `mkdir my-reel && cd my-reel`），把挑好的照片放进 `./my-photos/`，避免把私人照片误放入 Skill 仓库。
 
 ---
 
@@ -20,7 +20,9 @@
 # 1. 只读体检：自动识别你的电脑是 Apple Silicon / N卡 / Intel Mac
 python3 <SKILL_DIR>/scripts/env_doctor.py --check
 
-# 2. 初始化 3D 渲染引擎到 ~/.cache/too-polaroid-3d/engine/（不污染 Skill 目录）
+# 2. 初始化 3D 渲染引擎与轻量 Python 依赖（numpy/Pillow/plyfile/scipy）到缓存目录
+#    （不污染 Skill 目录；后续 clean_photos.py 和 build_pack.py 会自动复用该缓存 venv）
+#    Windows PowerShell 把 python3 换成 python 即可
 python3 <SKILL_DIR>/scripts/env_doctor.py --install-engine
 ```
 

@@ -38,7 +38,7 @@ python3 scripts/env_doctor.py --check
 ```
 
 按结果路由：
-- `engine_ready == false`：告知用户将在 `~/.cache/too-polaroid-3d/engine/` 安装 Node 渲染依赖（约 1–2 分钟，不污染 Skill 目录），经确认后运行：
+- `engine_ready == false`：告知用户将在 `~/.cache/too-polaroid-3d/` 初始化 Node 渲染依赖（仅 1 个包 `playwright-core`）与轻量 Python 依赖（`numpy/Pillow/plyfile/scipy`，不污染 Skill 目录），经确认后运行：
   `python3 scripts/env_doctor.py --install-engine`
 - **空间照片算力路由**：
   1. **Apple Silicon (MPS) 或 NVIDIA (CUDA)**：`sharp_bin` 缺失时经确认运行 `python3 scripts/env_doctor.py --install-sharp`。

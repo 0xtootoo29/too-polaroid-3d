@@ -6,16 +6,42 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import shutil
 import sys
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageOps
-from plyfile import PlyData
-
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
+
+
+def _ensure_deps() -> None:
+    try:
+        import numpy  # noqa: F401
+        from PIL import Image  # noqa: F401
+        import plyfile  # noqa: F401
+        import scipy  # noqa: F401
+        return
+    except ModuleNotFoundError:
+        pass
+    from env_doctor import default_cache_dir, find_venv_python
+
+    venv_py = find_venv_python(default_cache_dir())
+    if venv_py and os.environ.get("TOO_POLAROID_REEXEC") != "1":
+        env = os.environ.copy()
+        env["TOO_POLAROID_REEXEC"] = "1"
+        os.execve(venv_py, [venv_py, *sys.argv], env)
+    raise SystemExit(
+        "Missing Python packages (numpy, Pillow, plyfile, scipy). Run once:\n"
+        f'  python3 "{SCRIPT_DIR / "env_doctor.py"}" --install-engine'
+    )
+
+
+_ensure_deps()
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageOps  # noqa: E402
+from plyfile import PlyData  # noqa: E402
 import splat_core as ps  # noqa: E402
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -161,6 +187,7 @@ def build_pack(
     photos_json: Path | None,
     intro_backdrop: Path | None,
     allow_short: bool,
+    force: bool = False,
 ) -> None:
     entries = load_entries(photos_json, images_dir)
     min_cards = 1 if allow_short else 3
@@ -177,11 +204,35 @@ def build_pack(
             f"Shorten backHold by at least {excess}s."
         )
 
+    # Validate ALL inputs BEFORE touching out_dir
+    for entry in entries:
+        filename = entry["filename"]
+        stem = Path(filename).stem
+        image_src = images_dir / filename
+        raw_ply = splats_dir / f"{stem}.ply"
+        if not image_src.is_file():
+            raise SystemExit(f"Image not found: {image_src}")
+        if not raw_ply.is_file():
+            raise SystemExit(f"Raw SHARP PLY not found: {raw_ply}")
+    if intro_backdrop and not intro_backdrop.is_file():
+        raise SystemExit(f"Intro backdrop not found: {intro_backdrop}")
+
+    # Safety guard: refuse to wipe unrelated non-empty directories unless --force
+    if out_dir in (Path("/"), Path.home().resolve()):
+        raise SystemExit(f"Refusing to write pack into protected path: {out_dir}")
     if out_dir.exists():
-        shutil.rmtree(out_dir)
-    (out_dir / "images").mkdir(parents=True)
-    (out_dir / "splats").mkdir(parents=True)
-    (out_dir / "thumbs").mkdir(parents=True)
+        has_contents = any(out_dir.iterdir())
+        if has_contents and not force:
+            raise SystemExit(
+                f"Output directory is not empty: {out_dir}\n"
+                "Choose a fresh --out-dir or pass --force to overwrite an existing pack directory."
+            )
+        if has_contents:
+            shutil.rmtree(out_dir)
+
+    (out_dir / "images").mkdir(parents=True, exist_ok=True)
+    (out_dir / "splats").mkdir(parents=True, exist_ok=True)
+    (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
 
     photos = []
     orbits = {}
@@ -279,6 +330,7 @@ def main() -> None:
     parser.add_argument("--intro-backdrop", type=Path, help="Optional dedicated poster image for intro frosted glass")
     parser.add_argument("--pack-name", default="album", help="Logical pack name")
     parser.add_argument("--allow-short", action="store_true", help="Allow 1-2 photos for single-card debugging")
+    parser.add_argument("--force", action="store_true", help="Overwrite an existing non-empty --out-dir")
     args = parser.parse_args()
 
     build_pack(
@@ -289,6 +341,7 @@ def main() -> None:
         photos_json=args.photos_json.resolve() if args.photos_json else None,
         intro_backdrop=args.intro_backdrop.resolve() if args.intro_backdrop else None,
         allow_short=args.allow_short,
+        force=args.force,
     )
 
 

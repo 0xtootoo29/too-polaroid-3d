@@ -28,7 +28,11 @@ Third-Party Model & Audio Assets Notice
    governed by Apple's Model License (Non-Commercial Research / Personal Use).
    Do NOT deploy Apple ml-sharp weights as a paid commercial API service.
 2. Sound Effects (assets/sfx/):
-   Real Polaroid camera recordings sourced from Freesound (CC0 1.0 Universal)
-   and Mixkit (Mixkit Sound Effects Free License).
+   All bundled camera and Polaroid mechanical recordings are sourced from
+   Freesound under Creative Commons Zero 1.0 Universal (CC0 Public Domain)
+   and may be freely redistributed and remixed without restriction.
 3. Built-in BGM Masters (assets/bgm/):
    Original tempo-locked 133.333 BPM tracks generated for too-polaroid-3d.
+4. Bundled Three.js Runtime (assets/engine/dist/):
+   Includes Three.js r180 under the MIT License. See full license text in
+   assets/engine/dist/THIRD_PARTY_LICENSES.txt.

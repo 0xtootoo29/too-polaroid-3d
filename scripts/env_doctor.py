@@ -105,6 +105,26 @@ def engine_fingerprint(engine_src: Path) -> str:
     return h.hexdigest()[:16]
 
 
+def ensure_pack_venv(cache_dir: Path) -> Path:
+    """Create isolated Python venv with lightweight image/pack deps (numpy, pillow, plyfile, scipy)."""
+    venv_dir = cache_dir / "venv"
+    py = sys.executable
+    if not venv_dir.exists():
+        print(f"[env_doctor] Creating Python venv at {venv_dir} ...")
+        subprocess.run([py, "-m", "venv", str(venv_dir)], check=True)
+    venv_pip = venv_dir / ("Scripts/pip.exe" if sys.platform == "win32" else "bin/pip")
+    venv_py = venv_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    probe = subprocess.run(
+        [str(venv_py), "-c", "import numpy, PIL, plyfile, scipy"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if probe.returncode != 0:
+        print("[env_doctor] Installing lightweight Python deps (numpy, pillow, plyfile, scipy) ...")
+        subprocess.run([str(venv_pip), "install", "-q", "numpy", "pillow", "plyfile", "scipy"], check=True)
+    return venv_py
+
+
 def sync_engine(cache_dir: Path, install_deps: bool) -> Path:
     src = SKILL_ROOT / "assets" / "engine"
     dst = cache_dir / "engine"
@@ -120,6 +140,7 @@ def sync_engine(cache_dir: Path, install_deps: bool) -> Path:
     (dst / ".engine-version").write_text(fp + "\n", encoding="utf-8")
 
     if install_deps:
+        ensure_pack_venv(cache_dir)
         npm = find_bin("npm", ["/opt/homebrew/bin/npm", "/usr/local/bin/npm"])
         if not npm:
             raise SystemExit("npm not found. Please install Node.js >= 20 first.")
@@ -134,14 +155,9 @@ def sync_engine(cache_dir: Path, install_deps: bool) -> Path:
 
 
 def install_sharp(cache_dir: Path) -> None:
+    ensure_pack_venv(cache_dir)
     venv_dir = cache_dir / "venv"
-    py = sys.executable
-    if not venv_dir.exists():
-        print(f"[env_doctor] Creating Python venv at {venv_dir} ...")
-        subprocess.run([py, "-m", "venv", str(venv_dir)], check=True)
     venv_pip = venv_dir / ("Scripts/pip.exe" if sys.platform == "win32" else "bin/pip")
-    print("[env_doctor] Installing pack dependencies (numpy, pillow, plyfile, scipy) ...")
-    subprocess.run([str(venv_pip), "install", "-q", "numpy", "pillow", "plyfile", "scipy"], check=True)
     print("[env_doctor] Installing Apple ml-sharp from GitHub ...")
     subprocess.run(
         [str(venv_pip), "install", "-q", "git+https://github.com/apple/ml-sharp.git"],

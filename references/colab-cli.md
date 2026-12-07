@@ -8,6 +8,15 @@
 
 1. 本地已安装 `google-colab-cli`（如 `uv tool install google-colab-cli`）并完成 `colab --auth=oauth2 whoami` 登录。
 2. 已人工预建一个 Colab GPU 会话（如 `t4` 或 `l4`）并挂载好 `/content/drive/MyDrive`（剩余空间 ≥ 4 GB）。
+3. 已按 [google-colab-cli SSH 文档](https://github.com/googlecolab/google-colab-cli/blob/main/docs/06_ssh_access.md) 在 `~/.ssh/config` 配好隔离别名（例如）：
+
+```sshconfig
+Host *-isolated
+  User root
+  ProxyCommand colab --auth=oauth2 ssh-proxy %n
+  ControlMaster no
+  ControlPath none
+```
 
 ## 执行步骤
 
@@ -37,4 +46,11 @@ bash scripts/colab_sharp.sh \
 
 ### 3. 接回本地打包与导出
 
-拉回 `.ply` 后，直接用 `scripts/run_sharp.py --import-plys <work>/raw_splats` 做格式校验，再继续 Step 5/6。
+拉回 `.ply` 后，直接校验导入并继续 Step 5/6：
+
+```bash
+python3 scripts/run_sharp.py \
+  --images-dir <work>/clean \
+  --out-dir <work>/raw_splats \
+  --import-plys <work>/raw_splats
+```

@@ -4,11 +4,38 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageFilter, ImageOps
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+
+
+def _ensure_deps() -> None:
+    try:
+        import numpy  # noqa: F401
+        from PIL import Image  # noqa: F401
+        return
+    except ModuleNotFoundError:
+        pass
+    from env_doctor import default_cache_dir, find_venv_python
+
+    venv_py = find_venv_python(default_cache_dir())
+    if venv_py and os.environ.get("TOO_POLAROID_REEXEC") != "1":
+        env = os.environ.copy()
+        env["TOO_POLAROID_REEXEC"] = "1"
+        os.execve(venv_py, [venv_py, *sys.argv], env)
+    raise SystemExit(
+        "Missing Python packages (numpy, Pillow). Run once:\n"
+        f'  python3 "{SCRIPT_DIR / "env_doctor.py"}" --install-engine'
+    )
+
+
+_ensure_deps()
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageFilter, ImageOps  # noqa: E402
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 TARGET_RATIO = 3.0 / 4.0  # 0.75 Polaroid vertical inner frame

@@ -2,6 +2,8 @@
 __pycache__/
 *.pyc
 .tmp/
+/my-photos/
+/work/
 polaroid-output/
 node_modules/
 /dist/
